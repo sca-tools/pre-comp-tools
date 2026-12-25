@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1a1ab8">
+  <title>WCA Pre-Competition Tools</title>
+  <meta name="description" content="Tools for WCA competition organisers: check event overlaps, see attendance by day, print a timetable and follow live results.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%231a1ab8' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23ffe600' d='M2 9h3v5H2z'/%3E%3Cpath fill='%2329d9e8' d='M5 9h3v5H5z'/%3E%3Cpath fill='%2335d267' d='M8 9h3v5H8z'/%3E%3Cpath fill='%23ff7468' d='M11 9h3v5h-3z'/%3E%3Cpath fill='%23fff' d='M2 3h12v3H2z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./src/style.css">
+</head>
+<body class="no-comp">
+  <header class="bar">
+    <div class="comp">
+      <h1 id="comp-name" tabindex="-1">WCA <span class="nowrap">Pre-Competition</span> Tools</h1>
+      <p id="comp-facts" class="facts" hidden>
+        <span id="comp-meta"></span>
+        <span id="comp-count"></span>
+        <span id="fetched"></span>
+      </p>
+    </div>
+    <div class="search">
+      <label for="comp-search" class="visually-hidden">Search competitions</label>
+      <input id="comp-search" type="search" placeholder="Name, city or country code" autocomplete="off" aria-controls="comp-list" disabled>
+      <p id="comp-status" class="status" role="status"><span class="spinner" aria-hidden="true"></span>Loading…</p>
+    </div>
+  </header>
+
+  <main>
+    <div class="comp-list-anchor">
+      <ul id="comp-list" class="comp-list" aria-label="Competitions" hidden></ul>
+    </div>
+
+    <div id="tools" hidden>
+      <div id="tablist" class="tabs" role="tablist" aria-label="Tools">
+        <button id="tab-overlaps" type="button" role="tab" aria-controls="panel-overlaps">Overlaps</button>
+        <button id="tab-attendance" type="button" role="tab" aria-controls="panel-attendance">Attendance</button>
+        <button id="tab-timetable" type="button" role="tab" aria-controls="panel-timetable">Timetable</button>
+        <button id="tab-live" type="button" role="tab" aria-controls="panel-live">Live</button>
+      </div>
+
+      <div id="panel-overlaps" class="panel split" role="tabpanel" aria-labelledby="tab-overlaps">
+        <div class="split-side">
+          <h2 class="visually-hidden">Overlap sets</h2>
+          <div id="sets"></div>
+          <div id="undo" role="status"></div>
+          <div id="suggestions"></div>
+          <button id="add-set" type="button">New set</button>
+          <p id="results-summary" role="status"></p>
+          <h2 class="visually-hidden">Events</h2>
+          <ul id="event-list" class="event-list"></ul>
+        </div>
+        <div id="set-detail" class="split-detail"></div>
+      </div>
+
+      <div id="panel-attendance" class="panel split" role="tabpanel" aria-labelledby="tab-attendance" hidden>
+        <div class="split-side">
+          <h2 class="visually-hidden">Attendance by day</h2>
+          <div id="days"></div>
+        </div>
+        <div id="day-detail" class="split-detail"></div>
+      </div>
+
+      <div id="panel-timetable" class="panel" role="tabpanel" aria-labelledby="tab-timetable" hidden>
+        <h2 class="visually-hidden">Timetable</h2>
+        <div class="toolbar">
+          <button id="tt-download" type="button" class="primary">Download PDF</button>
+          <label id="tt-copies-field" class="field" hidden>PDF columns
+            <select id="tt-copies"></select>
+          </label>
+          <label class="check"><input id="tt-other" type="checkbox"> Breaks and other activities</label>
+          <details id="tt-other-picker" class="activities" hidden>
+            <summary>Choose <span id="tt-other-count" class="count"></span></summary>
+            <div id="tt-other-list" class="check-list" role="group" aria-label="Activities to include"></div>
+          </details>
+        </div>
+        <p id="tt-error" class="error" role="alert"></p>
+        <p id="tt-note" class="muted"></p>
+        <div id="tt-preview" class="days"></div>
+      </div>
+
+      <div id="panel-live" class="panel" role="tabpanel" aria-labelledby="tab-live" hidden>
+        <p id="live-status" class="status" role="status"></p>
+        <div id="live-stats" class="columns" hidden>
+          <section>
+            <h2>Most PRs</h2>
+            <p class="muted">First results in an event count.</p>
+            <div id="live-prs"></div>
+          </section>
+          <section>
+            <h2>Closest to the next round</h2>
+            <p class="muted">Decided rounds only, without FMC and MBLD.</p>
+            <div id="live-misses"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
