@@ -96,8 +96,9 @@ function drawPdf({ days, hasCompetitors }: Timetable, copies: number, hasChecks:
   const drawValues = (values: string[], baseline: number) => {
     let x = left + eventWidth;
     values.forEach((value, i) => {
-      doc.text(value, x + pad, baseline);
-      x += cellWidths[i + 1];
+      const width = cellWidths[i + 1];
+      doc.text(value, x + width / 2, baseline, { align: "center" });
+      x += width;
     });
   };
 

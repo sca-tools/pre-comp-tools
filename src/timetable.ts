@@ -1,7 +1,7 @@
 // Timetable: the competition schedule as a preview and, on request, an A4 PDF.
 
 import type { Competition } from "./competition";
-import { weekdayLabel, type ScheduledActivity } from "./schedule";
+import { firstRoundDays, weekdayLabel, type ScheduledActivity } from "./schedule";
 import { $, clockTime, h, loadJson, plural, saveJson } from "./util";
 import { eventName, roundName, shortEventName } from "./wca";
 
@@ -13,13 +13,14 @@ export interface TimetableRow {
   end: string;
   name: string;
   isOther: boolean;
-  competitors: string; // "" until assignments are published
+  competitors: string; // newcomers for a tutorial, otherwise "" until assignments are published
   rooms: string; // "" unless something else runs in parallel elsewhere
 }
 
 export interface Timetable {
   days: { label: string; rows: TimetableRow[] }[];
   hasCompetitors: boolean;
+  hasAssignments: boolean;
 }
 
 interface Slot {
@@ -49,9 +50,22 @@ function extend(slot: Slot, { start, end }: Span, room: string) {
   slot.rooms.add(room);
 }
 
+// Newcomers by the first day they come, going by the first rounds of their events.
+function newcomersByFirstDay({ competitors, activities }: Competition): Map<string, number> {
+  const dayOf = firstRoundDays(activities);
+  const counts = new Map<string, number>();
+  for (const { wcaId, eventIds } of competitors) {
+    const [first] = eventIds.flatMap((id) => dayOf.get(id) ?? []).sort();
+    if (!wcaId && first) counts.set(first, (counts.get(first) ?? 0) + 1);
+  }
+  return counts;
+}
+
 // `keepOther` decides by name which breaks and other activities are included.
 // `nameEvent` gives the event names: short on the page, full in the PDF.
-export function buildTimetable({ wcif, activities }: Competition, keepOther: (name: string) => boolean, nameEvent = eventName): Timetable {
+export function buildTimetable(comp: Competition, keepOther: (name: string) => boolean, nameEvent = eventName): Timetable {
+  const { wcif, activities } = comp;
+  const newcomers = newcomersByFirstDay(comp);
   const roundCounts = new Map(wcif.events.map((e) => [e.id, e.rounds.length]));
   const assigned = new Map<number, number>(); // activity id -> competitors
   for (const { activityId, assignmentCode } of wcif.persons.flatMap((p) => p.assignments ?? []))
@@ -95,12 +109,16 @@ export function buildTimetable({ wcif, activities }: Competition, keepOther: (na
   const runsInParallel = (slot: Slot) =>
     slots.some((other) => other.slot !== slot && !other.block.isOther && overlaps(other.slot, slot) && !sameRooms(other.slot, slot));
 
+  const countFor = ({ block, slot }: (typeof slots)[number]) => {
+    if (block.code === "other-tutorial") return String(newcomers.get(block.date) ?? 0);
+    return slot.competitors ? String(slot.competitors) : "";
+  };
   const toRow = ({ block, slot }: (typeof slots)[number]): TimetableRow => ({
     start: clockTime(slot.start, block.timezone),
     end: clockTime(slot.end, block.timezone),
     name: slot.name,
     isOther: block.isOther,
-    competitors: slot.competitors ? String(slot.competitors) : "",
+    competitors: countFor({ block, slot }),
     rooms: !block.isOther && runsInParallel(slot) ? [...slot.rooms].join(", ") : "",
   });
 
@@ -112,7 +130,7 @@ export function buildTimetable({ wcif, activities }: Competition, keepOther: (na
       a.slot.name.localeCompare(b.slot.name, "en", { numeric: true })
   );
   const days = [...Map.groupBy(slots, (s) => s.block.date)].map(([date, daySlots]) => ({ label: weekdayLabel(date), rows: daySlots.map(toRow) }));
-  return { days, hasCompetitors: days.some((d) => d.rows.some((r) => r.competitors)) };
+  return { days, hasCompetitors: days.some((d) => d.rows.some((r) => r.competitors)), hasAssignments: assigned.size > 0 };
 }
 
 // --- View -------------------------------------------------------------------
@@ -209,11 +227,11 @@ function renderCopies() {
 function renderPreview() {
   timetable = buildTimetable(comp, keepOther, shortEventName);
   renderCopies();
-  const { days, hasCompetitors } = timetable;
+  const { days, hasCompetitors, hasAssignments } = timetable;
   const hasSchedule = comp.activities.length > 0;
 
   download.disabled = days.length === 0;
-  $("tt-note").textContent = hasSchedule && !hasCompetitors ? "No group assignments yet." : "";
+  $("tt-note").textContent = hasSchedule && !hasAssignments ? "No group assignments yet." : "";
   if (!hasSchedule) {
     $("tt-preview").replaceChildren(h("p", { className: "muted" }, "No schedule yet."));
     return;

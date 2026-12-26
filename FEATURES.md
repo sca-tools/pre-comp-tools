@@ -37,6 +37,7 @@ Static TypeScript page using the public WCA API, no framework and no backend, bu
 
 ### Timetable
 - **Preview and A4 landscape PDF**: per day, a striped table with event and round (Final for the last), start, end, and competitors from published assignments. Rounds with several groups get one row per group with its own times.
+- Newcomer tutorials (activity code `other-tutorial`) show the number of newcomers whose first day is that day, based on the first rounds of their events.
 - PDF days sit side by side, one column each (up to three per page). Text shrinks from 9 pt to at most 6.3 pt when that saves pages; a day that is still too long continues in its column on the next page.
 - PDF columns option: a one-day competition can be repeated in 1–4 columns, a two-day one as Sat / Sun or Sat / Sun / Sat / Sun. With three or more days each is printed once, so the option is hidden.
 - Rounds held in several rooms at once are merged into one row; rooms shown only where rounds or groups run in parallel.
