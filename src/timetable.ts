@@ -118,13 +118,15 @@ export function buildTimetable({ wcif, activities }: Competition, keepOther: (na
 // --- View -------------------------------------------------------------------
 
 const OPTIONS_KEY = "wca-event-check.timetable";
-const options: { copies: number; other: boolean; hidden: Record<string, string[]> } = {
+const options: { copies: number; checks: boolean; other: boolean; hidden: Record<string, string[]> } = {
   copies: 1, // how often the PDF repeats the days across the page
+  checks: true, // whether the PDF has a column of boxes to tick by hand
   other: true,
   hidden: {}, // competition ID -> names of other activities left out
   ...loadJson(OPTIONS_KEY, {}),
 };
 const includeOther = $<HTMLInputElement>("tt-other");
+const checks = $<HTMLInputElement>("tt-checks");
 const copies = $<HTMLSelectElement>("tt-copies");
 const picker = $<HTMLDetailsElement>("tt-other-picker");
 const download = $<HTMLButtonElement>("tt-download");
@@ -138,6 +140,11 @@ export function initTimetable() {
     options.other = includeOther.checked;
     saveJson(OPTIONS_KEY, options);
     renderTimetable(comp);
+  };
+  checks.checked = options.checks;
+  checks.onchange = () => {
+    options.checks = checks.checked;
+    saveJson(OPTIONS_KEY, options);
   };
   copies.onchange = () => {
     options.copies = Number(copies.value);
@@ -251,7 +258,7 @@ async function downloadPdf() {
   try {
     // jsPDF is about 400 KB, so it is only fetched when a PDF is first downloaded.
     const { buildPdf } = await import("./pdf");
-    buildPdf(buildTimetable(comp, keepOther), copiesFor(timetable)).save(`${comp.wcif.id}-timetable-a4.pdf`);
+    buildPdf(buildTimetable(comp, keepOther), copiesFor(timetable), options.checks).save(`${comp.wcif.id}-timetable-a4.pdf`);
   } catch (err) {
     console.error(err);
     $("tt-error").textContent = "Couldn't create the PDF. Check your connection, reload the page and try again.";

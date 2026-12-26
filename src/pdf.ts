@@ -27,21 +27,24 @@ const BOTTOM = HEIGHT - MARGIN;
 const GUTTER = 5;
 const MAX_DAYS = 3; // side by side
 
+// Short, to leave the width to the event names.
+const COMPETITORS = "Ppl";
+
 // Text and row sizes shrink from 9 pt down to 6.3 pt if that saves pages.
 const SCALES = [1, 0.95, 0.9, 0.85, 0.8, 0.75, 0.7];
 
 // Days side by side, the whole sequence repeated `copies` times (Sat, Sun, Sat, Sun), at the largest size that needs the fewest pages.
-export function buildPdf(timetable: Timetable, copies: number): jsPDF {
+export function buildPdf(timetable: Timetable, copies: number, hasChecks: boolean): jsPDF {
   let best: jsPDF | undefined;
   for (const scale of SCALES) {
-    const doc = drawPdf(timetable, copies, scale);
+    const doc = drawPdf(timetable, copies, hasChecks, scale);
     if (!best || doc.getNumberOfPages() < best.getNumberOfPages()) best = doc;
     if (best.getNumberOfPages() === 1) break;
   }
   return best!;
 }
 
-function drawPdf({ days, hasCompetitors }: Timetable, copies: number, maxScale: number): jsPDF {
+function drawPdf({ days, hasCompetitors }: Timetable, copies: number, hasChecks: boolean, maxScale: number): jsPDF {
   const doc = new jsPDF({ format: "a4", unit: "mm", orientation: "landscape" });
   // More days than fit next to each other are spread evenly: four become 2 + 2, five become 3 + 2.
   const daysPerPage = Math.ceil(days.length / Math.ceil(days.length / MAX_DAYS));
@@ -56,10 +59,15 @@ function drawPdf({ days, hasCompetitors }: Timetable, copies: number, maxScale: 
   const pad = (narrow ? 1.2 : 2) * scale;
 
   const tableWidth = (WIDTH - 2 * MARGIN - (columns - 1) * GUTTER) / columns;
-  const timeWidth = (narrow ? 11 : 15) * scale;
-  const competitorsWidth = hasCompetitors ? (narrow ? 12.5 : 24) * scale : 0;
-  const eventWidth = tableWidth - 2 * timeWidth - competitorsWidth;
-  const cellWidths = [eventWidth, timeWidth, timeWidth, ...(hasCompetitors ? [competitorsWidth] : [])];
+  const timeWidth = (narrow ? 10.5 : 15) * scale;
+  // The last columns are only as wide as their label or widest number.
+  doc.setFont("helvetica", "bold").setFontSize(fontSize);
+  const fitWidth = (texts: string[]) => Math.max(...texts.map((text) => doc.getTextWidth(text))) + 2 * pad;
+  const competitorsWidth = hasCompetitors ? fitWidth([COMPETITORS, ...days.flatMap((d) => d.rows.map((r) => r.competitors))]) : 0;
+  const checkLabel = narrow ? "Chk" : "Check";
+  const checkWidth = hasChecks ? fitWidth([checkLabel]) : 0;
+  const eventWidth = tableWidth - 2 * timeWidth - competitorsWidth - checkWidth;
+  const cellWidths = [eventWidth, timeWidth, timeWidth, ...(hasCompetitors ? [competitorsWidth] : []), ...(hasChecks ? [checkWidth] : [])];
 
   let left = MARGIN;
   let y = MARGIN;
@@ -93,6 +101,14 @@ function drawPdf({ days, hasCompetitors }: Timetable, copies: number, maxScale: 
     });
   };
 
+  // An empty box to tick by hand on paper, centred in the last column.
+  const drawCheckbox = () => {
+    const size = 3.2 * scale;
+    const x = left + tableWidth - (checkWidth + size) / 2;
+    doc.setFillColor(...WHITE).setDrawColor(...BLACK).setLineWidth(0.25);
+    doc.rect(x, y + (rowHeight - size) / 2, size, size, "FD");
+  };
+
   const drawDayHeader = (label: string) => {
     font("bold", 12);
     doc.text(pdfText(label), left, y + 4);
@@ -100,7 +116,7 @@ function drawPdf({ days, hasCompetitors }: Timetable, copies: number, maxScale: 
     drawCells(rowHeight, HEADER);
     font("bold", fontSize);
     doc.text("Event", left + pad, y + lineHeight);
-    drawValues(["Start", "End", ...(hasCompetitors ? [narrow ? "People" : "Competitors"] : [])], y + lineHeight);
+    drawValues(["Start", "End", ...(hasCompetitors ? [COMPETITORS] : []), ...(hasChecks ? [checkLabel] : [])], y + lineHeight);
     y += rowHeight;
   };
 
@@ -125,6 +141,7 @@ function drawPdf({ days, hasCompetitors }: Timetable, copies: number, maxScale: 
     font(style, fontSize);
     drawLines(name, x, baseline);
     drawValues([row.start, row.end, ...(hasCompetitors ? [row.competitors] : [])], baseline);
+    if (hasChecks && !row.isOther) drawCheckbox();
     if (rooms.length) {
       font("normal", roomSize);
       if (inline) doc.text(rooms[0], x + nameEnd, baseline + (name.length - 1) * lineHeight);

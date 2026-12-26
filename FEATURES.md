@@ -41,6 +41,7 @@ Static TypeScript page using the public WCA API, no framework and no backend, bu
 - PDF columns option: a one-day competition can be repeated in 1–4 columns, a two-day one as Sat / Sun or Sat / Sun / Sat / Sun. With three or more days each is printed once, so the option is hidden.
 - Rounds held in several rooms at once are merged into one row; rooms shown only where rounds or groups run in parallel.
 - Option to include breaks and other activities (lunch, check-in, awards), with a dropdown to pick which ones; the choice is saved in `localStorage` per competition.
+- Option (on by default) for a PDF column with an empty box per round or group, to tick by hand once the results are double-checked; saved in `localStorage`.
 - PDF contains only the day tables, headed by weekday, in black, white and grey.
 
 ### Live
