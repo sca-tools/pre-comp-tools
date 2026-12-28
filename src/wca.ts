@@ -119,6 +119,12 @@ const SHORT_NAMES: Record<string, string> = {
 export const shortEventName = (id: string) => SHORT_NAMES[id] ?? eventName(id);
 export const roundName = (number: number, total: number) => (number === total ? "Final" : `Round ${number}`);
 
+// "Skewb, Round 1" or "3x3x3 Multi-Blind, Final, Attempt 2".
+export function activityName({ eventId, round, attempt }: { eventId: string; round?: number; attempt?: number }, totalRounds: number, nameEvent = eventName) {
+  if (!round) return nameEvent(eventId);
+  return `${nameEvent(eventId)}, ${roundName(round, totalRounds)}${attempt ? `, Attempt ${attempt}` : ""}`;
+}
+
 // A WCA time in centiseconds: "9.87", "1:05.32", "DNF".
 export function formatTime(value: number): string {
   if (value === -1) return "DNF";

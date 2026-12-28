@@ -1,5 +1,7 @@
 // Small DOM and text helpers shared by all tools.
 
+import type { jsPDF } from "jspdf";
+
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
 type Child = Node | string | false;
@@ -35,5 +37,22 @@ export function saveJson(key: string, value: unknown) {
     localStorage.setItem(key, JSON.stringify(value));
   } catch {
     // Storage is full or blocked: everything still works, it just isn't remembered.
+  }
+}
+
+// Runs a download button. `build` imports its PDF module on demand: jsPDF is about 400 KB, so it is only fetched for a first PDF.
+export async function savePdf(button: HTMLButtonElement, error: HTMLElement, filename: string, build: () => Promise<jsPDF>) {
+  const label = button.textContent;
+  button.disabled = true;
+  button.textContent = "Preparing PDF…";
+  error.textContent = "";
+  try {
+    (await build()).save(filename);
+  } catch (err) {
+    console.error(err);
+    error.textContent = "Couldn't create the PDF. Check your connection, reload the page and try again.";
+  } finally {
+    button.disabled = false;
+    button.textContent = label;
   }
 }

@@ -6,9 +6,9 @@ Static TypeScript page using the public WCA API, no framework and no backend, bu
 - `src/split.ts`: a pick list with its details beside it (from 900px) or below the open item; used by Overlaps and Attendance
 - `src/main.ts` (loading, overview), `src/picker.ts` (competition search, status line), `src/tabs.ts`
 - `src/wca.ts` (API, types, names), `src/schedule.ts` (WCIF schedule), `src/competition.ts` (the loaded competition every tool renders from)
-- One module per tool: `src/overlaps.ts`, `src/attendance.ts`, `src/timetable.ts`, `src/live.ts`
+- One module per tool: `src/overlaps.ts`, `src/attendance.ts`, `src/timetable.ts`, `src/assignments.ts`, `src/live.ts`
 - Live results: `src/live-results.ts` (loads both live systems into one shape), `src/live-stats.ts` (statistics, no DOM)
-- `src/pdf.ts` with jsPDF (MIT) is a separate chunk, loaded only when a PDF is downloaded
+- `src/pdf.ts` (timetable) and `src/assignments-pdf.ts` with jsPDF (MIT) are separate chunks, loaded only when a PDF is downloaded
 - Run locally: `npm install`, then `npm run dev`; `npm run build` type-checks and writes `dist/`
 - Deploy: `.github/workflows/deploy.yml` publishes to GitHub Pages on every push to `main` (set Settings → Pages → Source to "GitHub Actions" once)
 
@@ -22,7 +22,7 @@ Static TypeScript page using the public WCA API, no framework and no backend, bu
 - **Fresh data**: every fetch bypasses the browser cache (`no-store`); fetch time shown with a Refresh button.
 - **Competition header**: name, dates, place and competitor count; accepted, competing registrations only.
 - **Event names**: short on the page (OH, 3BLD, FMC), full in the PDF and in copied text.
-- **Tabs**: Overlaps, Attendance, Timetable, Live, each with its own colour; at the bottom edge on phones; arrow keys switch tabs.
+- **Tabs**: Overlaps, Attendance, Timetable, Assignments, Live, each with its own colour; at the bottom edge on phones; arrow keys switch tabs.
 - **Errors**: plain-language messages with Retry; keeps showing the previous data on failure.
 - **Accessibility and mobile**: labelled inputs, live regions, 44px touch targets, visually hidden headings and table headers, stacked tables on phones, reduced motion, dark mode with AA contrast.
 
@@ -44,6 +44,13 @@ Static TypeScript page using the public WCA API, no framework and no backend, bu
 - Option to include breaks and other activities (lunch, check-in, awards), with a dropdown to pick which ones; the choice is saved in `localStorage` per competition.
 - Option (on by default) for a PDF column with an empty box per round or group, to tick by hand once the results are double-checked; saved in `localStorage`.
 - PDF contains only the day tables, headed by weekday, in black, white and grey.
+
+### Assignments
+- **Preview and A4 PDF**, landscape or portrait (saved in `localStorage`): scramblers, runners and judges of every group from the published assignments, by day and round in schedule order, with the number of people per role and of competitors. Competitors are not named. Roles a competition never assigns are left out; without any staff assignments there is no PDF.
+- Groups of different events with the same number, room and times are one group: the rounds share a heading, people assigned in several of them are listed once, and competitors are also counted per event. Rounds that only partly overlap stay separate.
+- Names are alphabetical down each column, without the local spelling in brackets. Rooms are shown when the competition uses several: beside the round, or per group when its groups are in different rooms.
+- The PDF uses as few pages as possible: text shrinks from 11 pt to at most 9.4 pt, and a day starts on a new page only if that costs none. A round is never split across pages, unless it is longer than one: then it continues between two groups and repeats its name.
+- The PDF embeds static TTF versions of Sofia Sans Semi Condensed, because the built-in PDF fonts lack letters such as ć and ő. Letters it lacks too (Vietnamese) lose their accents.
 
 ### Live
 - **Source**: `scoretaking_software` in the competition info decides between the WCA website's live results (`/api/v1/competitions/ID/live/rounds`) and WCA Live's GraphQL API. Fetched when the tab is opened, once the competition has started; own Refresh button. The WCA website needs one request per round and is rate limited, so locked (final) rounds are fetched once per visit. Finished competitions keep working.

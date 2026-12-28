@@ -1,12 +1,13 @@
 ---
 name: WCA Pre-Competition Tools
-description: One competition, four equal coloured tools, answers in even rows
+description: One competition, five equal coloured tools, answers in even rows
 colors:
   service-blue: "#1a1ab8"
   service-blue-deep: "#12128c"
   overlaps-yellow: "#ffe600"
   attendance-cyan: "#29d9e8"
   timetable-green: "#35d267"
+  assignments-violet: "#c493ff"
   live-coral: "#ff7468"
   ink: "#0b0b2b"
   muted-ink: "#4a4c7c"
@@ -69,16 +70,16 @@ components:
 
 **Creative North Star: "The Teletext Service"**
 
-One competition, four equal tools, answers in even rows. The page borrows teletext's four coloured keys, its fixed row pitch and its flat colour, and nothing of its pixels or black screen. Structure comes from colour fields, alignment and alternating row tints, never from cards.
+One competition, five equal tools, answers in even rows. The page borrows teletext's coloured keys, its fixed row pitch and its flat colour, and nothing of its pixels or black screen. Structure comes from colour fields, alignment and alternating row tints, never from cards.
 
 It is written for an expert. Text appears only when it changes how a number is read; headings that would repeat the tab are kept for screen readers alone.
 
 **Key Characteristics:**
-- Deep blue competition header above four equal colour tabs.
+- Deep blue competition header above five equal colour tabs.
 - A tool's colour marks its tab and its current selection, nothing else.
 - Square corners, no cards, no shadows on the page.
 - One typeface with aligned numerals.
-- The same four tab colours in light and dark.
+- The same five tab colours in light and dark.
 
 ## Colors
 
@@ -91,6 +92,7 @@ Pure, flat signal colours on a white page under a deep blue header.
 - **Overlaps Yellow** (#ffe600): Overlaps tab, open set, chosen event chips.
 - **Attendance Cyan** (#29d9e8): Attendance tab and open day group.
 - **Timetable Green** (#35d267): Timetable tab.
+- **Assignments Violet** (#c493ff): Assignments tab.
 - **Live Coral** (#ff7468): Live tab.
 
 ### Neutral
@@ -101,7 +103,7 @@ Pure, flat signal colours on a white page under a deep blue header.
 - **Error** (#b3261e): failed requests. #ffa79f in dark mode; white in the header.
 
 ### Named Rules
-**The One Key Rule.** Each of the four bright colours belongs to one tool. It never decorates, and never marks success, warnings or links.
+**The One Key Rule.** Each of the five bright colours belongs to one tool. It never decorates, and never marks success, warnings or links.
 
 **The Ink on Key Rule.** Text on a tool colour is always Ink (#0b0b2b), in dark mode too.
 
@@ -140,7 +142,7 @@ Square corners throughout. Controls have a 2px Ink border; the search box in the
 Plain and square: 46px high, 2px Ink border, weight 600. Hover fills with Row Tint. The primary one is Service Blue and darkens to #12128c. Disabled is 55% opacity. Minor actions on an open item are underlined text.
 
 ### Tabs
-Four equal colour blocks. The open one is 12px taller than its neighbours (14px on phones, growing upwards); hover adds 6px. The height change takes 0.18s and is off with reduced motion.
+Five equal colour blocks; below 900px they are as wide as their labels need. The open one is 12px taller than its neighbours (14px on phones, growing upwards); hover adds 6px. The height change takes 0.18s and is off with reduced motion.
 
 ### Pick Row
 Title, an optional second line, and the count at the right. Open, it fills with the tool's colour and the count grows. Its actions sit directly below.
@@ -163,7 +165,7 @@ People, rounds and rankings: alternating Row Tint, 14px side padding. On phones,
 - **Do** open details beside the list from 900px and below the open item under that.
 
 ### Don't:
-- **Don't** add cards, rounded boxes, or a fifth bright colour.
+- **Don't** add cards, rounded boxes, or a sixth bright colour.
 - **Don't** explain what a competition organiser already knows.
 - **Don't** use a tool's colour for buttons; the primary button is Service Blue (#1a1ab8).
 - **Don't** set text in a tool colour on the page background.

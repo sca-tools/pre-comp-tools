@@ -13,16 +13,16 @@ const pdfText = (s: string) =>
 
 type Color = [number, number, number];
 // Black text on white and greys, so it prints the same on any printer.
-const BLACK: Color = [0, 0, 0];
-const LINE: Color = [150, 150, 150];
+export const BLACK: Color = [0, 0, 0];
+export const LINE: Color = [150, 150, 150];
 const WHITE: Color = [255, 255, 255];
 const STRIPE: Color = [240, 240, 240];
-const HEADER: Color = [215, 215, 215];
+export const HEADER: Color = [215, 215, 215];
 
 // A4 landscape, in mm.
-const WIDTH = 297;
-const HEIGHT = 210;
-const MARGIN = 10;
+export const WIDTH = 297;
+export const HEIGHT = 210;
+export const MARGIN = 10;
 const BOTTOM = HEIGHT - MARGIN;
 const GUTTER = 5;
 const MAX_DAYS = 3; // side by side

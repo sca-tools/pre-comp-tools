@@ -12,11 +12,12 @@ Primarily the author: an expert in WCA competitions who helps run them. Domain k
 
 ## Product Purpose
 
-A static page that answers practical questions about one WCA competition. Four tools of equal importance:
+A static page that answers practical questions about one WCA competition. Five tools of equal importance:
 
 - **Overlaps**: who is registered for events that run at the same time.
 - **Attendance**: which competitors come on which days.
 - **Timetable**: the schedule as a preview and an A4 PDF.
+- **Assignments**: who scrambles, runs and judges in each group, as a preview and an A4 PDF.
 - **Live**: most personal records, and closest misses to the next round.
 
 Success means picking a competition and reading the answer without explanation or detours.
@@ -43,7 +44,7 @@ Real competition data from the public WCA API. No logo, photography or testimoni
 ## Product Principles
 
 1. Expert first: do not label or explain what an expert already infers.
-2. The four tools are equals; none is demoted to a side feature.
+2. The five tools are equals; none is demoted to a side feature.
 3. Clean on desktop and mobile alike.
 4. It must not look like a standard, quickly generated AI page.
 

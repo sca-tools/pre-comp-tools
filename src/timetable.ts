@@ -2,8 +2,8 @@
 
 import type { Competition } from "./competition";
 import { firstRoundDays, weekdayLabel, type ScheduledActivity } from "./schedule";
-import { $, clockTime, h, loadJson, plural, saveJson } from "./util";
-import { eventName, roundName, shortEventName } from "./wca";
+import { $, clockTime, h, loadJson, plural, saveJson, savePdf } from "./util";
+import { activityName, eventName, shortEventName } from "./wca";
 
 // --- Model ------------------------------------------------------------------
 
@@ -71,11 +71,8 @@ export function buildTimetable(comp: Competition, keepOther: (name: string) => b
   for (const { activityId, assignmentCode } of wcif.persons.flatMap((p) => p.assignments ?? []))
     if (assignmentCode === "competitor") assigned.set(activityId, (assigned.get(activityId) ?? 0) + 1);
 
-  const nameOf = ({ eventId, round, attempt, source }: ScheduledActivity) => {
-    if (eventId === "other") return source.name;
-    if (!round) return nameEvent(eventId);
-    return `${nameEvent(eventId)}, ${roundName(round, roundCounts.get(eventId) ?? 0)}${attempt ? `, Attempt ${attempt}` : ""}`;
-  };
+  const nameOf = (activity: ScheduledActivity) =>
+    activity.eventId === "other" ? activity.source.name : activityName(activity, roundCounts.get(activity.eventId) ?? 0, nameEvent);
 
   const blocks: Block[] = [];
   for (const activity of activities) {
@@ -268,20 +265,8 @@ function renderPreview() {
   );
 }
 
-async function downloadPdf() {
-  const label = download.textContent;
-  download.disabled = true;
-  download.textContent = "Preparing PDF…";
-  $("tt-error").textContent = "";
-  try {
-    // jsPDF is about 400 KB, so it is only fetched when a PDF is first downloaded.
+const downloadPdf = () =>
+  savePdf(download, $("tt-error"), `${comp.wcif.id}-timetable-a4.pdf`, async () => {
     const { buildPdf } = await import("./pdf");
-    buildPdf(buildTimetable(comp, keepOther), copiesFor(timetable), options.checks).save(`${comp.wcif.id}-timetable-a4.pdf`);
-  } catch (err) {
-    console.error(err);
-    $("tt-error").textContent = "Couldn't create the PDF. Check your connection, reload the page and try again.";
-  } finally {
-    download.disabled = false;
-    download.textContent = label;
-  }
-}
+    return buildPdf(buildTimetable(comp, keepOther), copiesFor(timetable), options.checks);
+  });

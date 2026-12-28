@@ -2,7 +2,7 @@
 
 import { $ } from "./util";
 
-const TABS = ["overlaps", "attendance", "timetable", "live"];
+const TABS = ["overlaps", "attendance", "timetable", "assignments", "live"];
 let onShow: (name: string) => void;
 const tabButton = (name: string) => $(`tab-${name}`);
 
