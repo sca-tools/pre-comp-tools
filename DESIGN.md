@@ -103,7 +103,7 @@ Pure, flat signal colours on a white page under a deep blue header.
 - **Error** (#b3261e): failed requests. #ffa79f in dark mode; white in the header.
 
 ### Named Rules
-**The One Key Rule.** Each of the five bright colours belongs to one tool. It never decorates, and never marks success, warnings or links.
+**The One Key Rule.** Each of the five bright colours belongs to one tool. It never decorates, and never marks success, warnings or links. The one exception: a name tapped in Assignments turns green (#35d267) with a check mark, to be read at a glance in a busy hall.
 
 **The Ink on Key Rule.** Text on a tool colour is always Ink (#0b0b2b), in dark mode too.
 
@@ -128,9 +128,9 @@ Colour bands run the full width; content keeps a gutter of 56px (32px below 1200
 
 Flat. Depth comes from colour fields only.
 
-**Shadow Vocabulary:** `0 12px 32px rgb(0 0 0 / 0.3)`, for the search list alone.
+**Shadow Vocabulary:** `0 12px 32px rgb(0 0 0 / 0.3)`, for the two lists that open over the page.
 
-**The Only One Thing Floats Rule.** The search list over an open competition is the only element with a shadow.
+**The Only One Thing Floats Rule.** Only the search list over an open competition and the name suggestions in Assignments have a shadow. Both have square corners, tinted rows and a Service Blue highlight.
 
 ## Shapes
 

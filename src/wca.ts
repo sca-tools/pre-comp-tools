@@ -23,6 +23,7 @@ export interface Wcif {
   schedule: { numberOfDays: number; venues: WcifVenue[] };
 }
 export interface WcifPerson {
+  registrantId: number;
   name: string;
   wcaId: string | null;
   registration: { status: string; isCompeting?: boolean; eventIds: string[] } | null;

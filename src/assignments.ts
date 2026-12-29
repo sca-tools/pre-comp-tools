@@ -1,25 +1,41 @@
 // Assignments: who scrambles, runs and judges in every group, as a preview and an A4 PDF.
 
+import { assignmentStats, type PersonStats } from "./assignment-stats";
 import type { Competition } from "./competition";
+import { loadMarks, type Marks } from "./marks";
 import { weekdayLabel, type ScheduledActivity } from "./schedule";
-import { $, clockTime, h, loadJson, plural, saveJson, savePdf } from "./util";
+import { suggestPeople } from "./suggest";
+import { $, clockTime, h, loadJson, normalize, plural, saveJson, savePdf } from "./util";
 import { activityName, eventName, shortEventName, type WcifPerson } from "./wca";
 
 // --- Model ------------------------------------------------------------------
 
-const ROLES = [
-  { code: "staff-scrambler", label: "Scramblers" },
-  { code: "staff-runner", label: "Runners" },
-  { code: "staff-judge", label: "Judges" },
+export interface Role {
+  code: string;
+  label: string;
+  one: string;
+  done: string;
+}
+const ROLES: Role[] = [
+  { code: "staff-scrambler", label: "Scramblers", one: "scrambler", done: "Scrambled" },
+  { code: "staff-runner", label: "Runners", one: "runner", done: "Ran" },
+  { code: "staff-judge", label: "Judges", one: "judge", done: "Judged" },
 ];
+
+export interface StaffMember {
+  id: string; // registrant ID, or the name of a helper who isn't registered
+  name: string;
+  key: string; // identifies the assignment, also after groups were saved again: "333-r1-g2/staff-judge/17"
+}
 
 export interface AssignmentGroup {
   name: string; // "Group 1", or "" when the round itself has the assignments
   time: string;
   room: string; // "" unless the round's groups are in different rooms
-  competitors: number;
-  perEvent: string[]; // "Square-1: 9", if the round combines several events
-  staff: string[][]; // names per role, in the order of `roles`
+  end: number;
+  codes: string[]; // of its activities: several if groups of different events run together
+  competitors: string[]; // "25 competitors", then "Square-1: 9" if the round combines several events; empty without assignments
+  staff: StaffMember[][]; // people per role, in the order of `roles`
 }
 
 // A round, or several of different events whose groups run together with the same staff.
@@ -31,7 +47,7 @@ export interface AssignmentRound {
 }
 
 export interface Assignments {
-  roles: string[]; // only those the competition assigns at all
+  roles: Role[]; // only those the competition assigns at all
   days: { label: string; rounds: AssignmentRound[] }[];
 }
 
@@ -41,7 +57,7 @@ interface Slot {
   start: number;
   end: number;
   room: string;
-  parts: { round: ScheduledActivity; people: Map<string, WcifPerson[]> }[];
+  parts: { round: ScheduledActivity; code: string; people: Map<string, WcifPerson[]> }[];
 }
 
 // Without the local spelling in "Name (名字)".
@@ -50,8 +66,18 @@ const latinName = ({ name }: WcifPerson) => name.replace(/\s*\(.*\)$/, "");
 // Everyone with an assignment in any part of the slot, once.
 const peopleIn = ({ parts }: Slot, code: string) => [...new Set(parts.flatMap(({ people }) => people.get(code) ?? []))];
 
-// Groups with assignments, in schedule order. Those with the same number, room and times are one, whatever their event.
-function assignedSlots({ wcif, activities }: Competition): Slot[] {
+// The people with a role in the slot, by name.
+const staffIn = (slot: Slot, role: string): StaffMember[] =>
+  peopleIn(slot, role)
+    .map((person) => {
+      const { code } = slot.parts.find(({ people }) => people.get(role)?.includes(person))!;
+      const id = String(person.registrantId);
+      return { id, name: latinName(person), key: `${code}/${role}/${id}` };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, "en"));
+
+// Groups in schedule order, optionally with those that have no assignments. Those with the same number, room and times are one, whatever their event.
+function groupSlots({ wcif, activities }: Competition, withUnassigned: boolean): Slot[] {
   const assigned = new Map<number, Map<string, WcifPerson[]>>(); // activity id -> assignment code -> people
   for (const person of wcif.persons)
     for (const { activityId, assignmentCode } of person.assignments ?? []) {
@@ -63,7 +89,8 @@ function assignedSlots({ wcif, activities }: Competition): Slot[] {
   // By event, so that combined ones are listed in the usual order.
   for (const round of wcif.events.flatMap(({ id }) => activities.filter((a) => a.eventId === id)))
     for (const source of [round.source, ...round.source.childActivities]) {
-      const people = assigned.get(source.id);
+      const isGroup = source !== round.source || source.childActivities.length === 0;
+      const people = assigned.get(source.id) ?? (withUnassigned && isGroup ? new Map<string, WcifPerson[]>() : undefined);
       if (!people) continue;
       const number = source.activityCode.match(/-g(\d+)/)?.[1];
       const name = source === round.source ? "" : number ? `Group ${number}` : source.name;
@@ -71,7 +98,7 @@ function assignedSlots({ wcif, activities }: Competition): Slot[] {
       const end = Date.parse(source.endTime);
       const key = [name, start, end, round.room].join("|");
       const slot = slots.get(key) ?? { name, start, end, room: round.room, parts: [] };
-      slot.parts.push({ round, people });
+      slot.parts.push({ round, code: source.activityCode, people });
       slots.set(key, slot);
     }
   return [...slots.values()].sort((a, b) => a.start - b.start || a.name.localeCompare(b.name, "en", { numeric: true }));
@@ -90,8 +117,8 @@ function slotsByRound(slots: Slot[]): Slot[][] {
 }
 
 // `nameEvent` gives the event names: short on the page, full in the PDF.
-export function buildAssignments(comp: Competition, nameEvent = eventName): Assignments {
-  const slots = assignedSlots(comp);
+export function buildAssignments(comp: Competition, nameEvent = eventName, withUnassigned = false): Assignments {
+  const slots = groupSlots(comp, withUnassigned);
   const roles = ROLES.filter(({ code }) => slots.some((slot) => peopleIn(slot, code).length > 0));
   const roomsOf = (some: Slot[]) => new Set(some.map(({ room }) => room)).size;
   const severalRooms = roomsOf(slots) > 1;
@@ -102,6 +129,13 @@ export function buildAssignments(comp: Competition, nameEvent = eventName): Assi
     const names = rounds.map((round) => ({ event: nameEvent(round.eventId), full: activityName(round, total(round.eventId), nameEvent) }));
     const suffixes = new Set(names.map(({ event, full }) => full.slice(event.length)));
     return suffixes.size === 1 ? names.map(({ event }) => event).join(" + ") + [...suffixes][0] : names.map(({ full }) => full).join(" + ");
+  };
+
+  const competitorLines = (slot: Slot, perEvent: boolean) => {
+    if (slot.parts.every(({ people }) => people.size === 0)) return [];
+    const counts = slot.parts.map(({ round, people }) => ({ event: nameEvent(round.eventId), count: people.get("competitor")?.length ?? 0 }));
+    const lines = perEvent ? counts.filter(({ count }) => count > 0).map(({ event, count }) => `${event}: ${count}`) : [];
+    return [plural(peopleIn(slot, "competitor").length, "competitor"), ...lines];
   };
 
   const toRound = (own: Slot[]): AssignmentRound => {
@@ -118,19 +152,17 @@ export function buildAssignments(comp: Competition, nameEvent = eventName): Assi
         name: slot.name,
         time: span(slot.start, slot.end),
         room: isSplit ? slot.room : "",
-        competitors: peopleIn(slot, "competitor").length,
-        perEvent:
-          rounds.length > 1
-            ? slot.parts.flatMap(({ round, people }) => (people.has("competitor") ? [`${nameEvent(round.eventId)}: ${people.get("competitor")!.length}`] : []))
-            : [],
-        staff: roles.map(({ code }) => peopleIn(slot, code).map(latinName).sort((a, b) => a.localeCompare(b, "en"))),
+        end: slot.end,
+        codes: slot.parts.map(({ code }) => code),
+        competitors: competitorLines(slot, rounds.length > 1),
+        staff: roles.map(({ code }) => staffIn(slot, code)),
       })),
     };
   };
 
   const days = [...Map.groupBy(slots, ({ parts }) => parts[0].round.date)].sort(([a], [b]) => a.localeCompare(b));
   return {
-    roles: roles.map(({ label }) => label),
+    roles,
     days: days.map(([date, daySlots]) => ({ label: weekdayLabel(date), rounds: slotsByRound(daySlots).map(toRound) })),
   };
 }
@@ -143,7 +175,12 @@ const OPTIONS_KEY = "wca-event-check.assignments";
 const options: { orientation: Orientation } = { orientation: "landscape", ...loadJson(OPTIONS_KEY, {}) };
 const download = $<HTMLButtonElement>("as-download");
 const orientation = $<HTMLSelectElement>("as-orientation");
+const statsToggle = $<HTMLButtonElement>("as-stats-toggle");
 let comp: Competition;
+let marks: Marks;
+let shown: Assignments;
+let nameOfId: Map<string, string>;
+let sortBy = "Judged"; // column of the stats
 
 export function initAssignments() {
   orientation.value = options.orientation;
@@ -156,41 +193,102 @@ export function initAssignments() {
       const { buildAssignmentsPdf } = await import("./assignments-pdf");
       return buildAssignmentsPdf(buildAssignments(comp), comp.wcif.name, options.orientation);
     });
+  statsToggle.onclick = () => showStats(statsToggle.ariaPressed !== "true");
 }
 
 export function renderAssignments(competition: Competition) {
+  if (competition.wcif.id !== comp?.wcif.id) statsToggle.ariaPressed = "false";
   comp = competition;
-  const { roles, days } = buildAssignments(comp, shortEventName);
-  const found = roles.length > 0;
+  marks = loadMarks(comp.wcif.id);
+  shown = buildAssignments(comp, shortEventName, true);
+  nameOfId = new Map(comp.wcif.persons.map((person) => [String(person.registrantId), latinName(person)]));
+  const found = shown.roles.length > 0;
   $("as-toolbar").hidden = !found;
   $("as-error").textContent = "";
-  if (!found) {
-    $("as-preview").replaceChildren(h("p", { className: "muted" }, "No staff assignments yet."));
-    return;
-  }
+  if (found) renderGroups();
+  else $("as-preview").replaceChildren(h("p", { className: "muted" }, "No staff assignments yet."));
+  showStats(found && statsToggle.ariaPressed === "true");
+}
 
-  const staffCell = (names: string[], role: string) =>
-    h(
-      "td",
-      { className: names.length ? "staff" : "staff none" },
-      h("span", { className: "role", ariaHidden: "true" }, role),
-      h("span", { className: "count" }, String(names.length)),
-      h("ul", {}, ...names.map((name) => h("li", {}, name)))
+function showStats(show: boolean) {
+  statsToggle.ariaPressed = String(show);
+  $("as-preview").hidden = show;
+  $("as-stats").hidden = !show;
+  if (show) renderStats();
+}
+
+// --- Groups ---
+
+// People marked in a role they aren't assigned to have a "+" before their ID.
+const extraKey = (code: string, role: string, id: string) => `${code}/${role}/+${id}`;
+const extrasOf = ({ codes }: AssignmentGroup, role: string): StaffMember[] =>
+  codes.flatMap((code) => {
+    const prefix = extraKey(code, role, "");
+    return marks.startingWith(prefix).map((key) => {
+      const id = key.slice(prefix.length);
+      return { id, name: nameOfId.get(id) ?? id, key };
+    });
+  });
+
+// The people in one role: a tap on a name marks that they are doing it, another takes it back. The field adds somebody else.
+function staffCell(group: AssignmentGroup, staff: StaffMember[], role: Role) {
+  const count = h("span", { className: "count" });
+  const toggle = (key: string) => {
+    marks.toggle(key);
+    update();
+  };
+  const buttons = staff.map(({ name, key }) => ({ key, button: h("button", { type: "button", className: "mark", onclick: () => toggle(key) }, name) }));
+
+  const input = h("input", { type: "text", placeholder: "Add", ariaLabel: `Add a ${role.one} without assignment`, autocomplete: "off", enterKeyHint: "done" });
+  const add = (id: string) => {
+    input.value = "";
+    const known = [...staff, ...extrasOf(group, role.code)].find((person) => normalize(person.id) === normalize(id));
+    const key = known?.key ?? extraKey(group.codes[0], role.code, id);
+    if (!marks.has(key)) toggle(key);
+  };
+  // Anyone who isn't marked in this role yet.
+  const candidates = () => {
+    const marked = new Set([...staff.filter(({ key }) => marks.has(key)), ...extrasOf(group, role.code)].map(({ id }) => id));
+    return [...nameOfId].filter(([id]) => !marked.has(id)).map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, "en"));
+  };
+  suggestPeople(input, candidates, ({ id }) => add(id));
+  const addTyped = () => {
+    const typed = input.value.trim().replace(/\s+/g, " ");
+    if (typed) add([...nameOfId].find(([, name]) => normalize(name) === normalize(typed))?.[0] ?? typed);
+  };
+  const form = h("form", { className: "add", onsubmit: (e) => (e.preventDefault(), addTyped()) }, input, h("button", { type: "submit" }, "Add"));
+  const list = h("ul");
+
+  const update = () => {
+    const extras = extrasOf(group, role.code);
+    const present = staff.filter(({ key }) => marks.has(key)).length;
+    count.textContent = `${present ? `${present}/` : ""}${staff.length}${extras.length ? ` +${extras.length}` : ""}`;
+    for (const { key, button } of buttons) button.ariaPressed = String(marks.has(key));
+    for (const item of list.querySelectorAll(".extra")) item.remove();
+    list.lastElementChild!.before(
+      ...extras.map(({ name, key }) =>
+        h("li", { className: "extra" }, h("button", { type: "button", className: "mark", ariaPressed: "true", ariaLabel: `${name}, without assignment`, onclick: () => toggle(key) }, name))
+      )
     );
-  const groupRow = ({ name, time, room, competitors, perEvent, staff }: AssignmentGroup) =>
+  };
+  list.append(...buttons.map(({ button }) => h("li", {}, button)), h("li", {}, form));
+  update();
+  return h("td", { className: "staff" }, h("span", { className: "role", ariaHidden: "true" }, role.label), count, list);
+}
+
+function renderGroups() {
+  const { roles, days } = shown;
+  const groupRow = (group: AssignmentGroup) =>
     h(
       "tr",
       {},
       h(
         "td",
         { className: "group" },
-        name !== "" && h("strong", {}, name),
-        h("span", {}, time),
-        room !== "" && h("span", {}, room),
-        h("span", {}, plural(competitors, "competitor")),
-        ...perEvent.map((line) => h("span", {}, line))
+        group.name !== "" && h("strong", {}, group.name),
+        ...[group.time, group.room, ...group.competitors].filter(Boolean).map((line) => h("span", {}, line))
       ),
-      ...staff.map((names, i) => staffCell(names, roles[i]))
+      ...group.staff.map((staff, i) => staffCell(group, staff, roles[i]))
     );
 
   $("as-preview").replaceChildren(
@@ -202,7 +300,7 @@ export function renderAssignments(competition: Competition) {
         h(
           "table",
           { className: "assignments" },
-          h("thead", {}, h("tr", {}, h("th", {}, h("span", { className: "visually-hidden" }, "Group")), ...roles.map((role) => h("th", {}, role)))),
+          h("thead", {}, h("tr", {}, h("th", {}, h("span", { className: "visually-hidden" }, "Group")), ...roles.map((role) => h("th", {}, role.label)))),
           ...rounds.map((round) =>
             h(
               "tbody",
@@ -213,6 +311,61 @@ export function renderAssignments(competition: Competition) {
           )
         )
       )
+    )
+  );
+}
+
+// --- Stats ---
+
+function renderStats() {
+  const { assigned, unassigned, missed } = assignmentStats(shown, marks, extrasOf);
+  // Judges first: most people do that.
+  const roleColumns = shown.roles.map(({ done }, i) => ({ label: done, value: ({ roles }: PersonStats) => roles[i] })).reverse();
+  const columns = [...roleColumns, { label: "Total", value: ({ total }: PersonStats) => total }];
+
+  const statsTable = (people: PersonStats[]) => {
+    if (people.length === 0) return h("p", { className: "muted" }, "Nobody marked yet.");
+    const sorted = columns.find(({ label }) => label === sortBy) ?? columns.find(({ label }) => label === "Total")!;
+    const total = columns.find(({ label }) => label === "Total")!;
+    const rows = people.sort((a, b) => sorted.value(b) - sorted.value(a) || total.value(b) - total.value(a) || a.name.localeCompare(b.name, "en"));
+    const header = ({ label }: { label: string }) => {
+      const isSorted = label === sorted.label;
+      const onclick = () => {
+        sortBy = label;
+        renderStats();
+      };
+      return h("th", { className: "num", ariaSort: isSorted ? "descending" : "none" }, h("button", { type: "button", className: "link", onclick }, ...(label === "Scrambled" ? ["Scr", h("span", { className: "wide" }, "ambled")] : [label])));
+    };
+    return h(
+      "table",
+      { className: "stats" },
+      h("thead", {}, h("tr", {}, h("th", {}, h("span", { className: "visually-hidden" }, "Name")), ...columns.map(header))),
+      h("tbody", {}, ...rows.map((person) => h("tr", {}, h("td", {}, person.name), ...columns.map((column) => h("td", { className: column === sorted ? "num sorted" : "num" }, String(column.value(person) || "–"))))))
+    );
+  };
+  const missedTable = () => {
+    if (missed.length === 0) return h("p", { className: "muted" }, "Nobody so far.");
+    const rows = missed.sort((a, b) => b.missed.length - a.missed.length || a.name.localeCompare(b.name, "en"));
+    return h(
+      "table",
+      { className: "stats" },
+      h("thead", { className: "visually-hidden" }, h("tr", {}, h("th", {}, "Name and assignments"), h("th", {}, "Missed"))),
+      h(
+        "tbody",
+        {},
+        ...rows.map(({ name, missed }) =>
+          h("tr", {}, h("td", {}, name, ...missed.map((assignment) => h("small", {}, assignment))), h("td", { className: "num sorted" }, String(missed.length)))
+        )
+      )
+    );
+  };
+  $("as-stats").replaceChildren(
+    h("section", {}, h("h3", {}, "Not completed"), missedTable()),
+    h(
+      "div",
+      {},
+      h("section", {}, h("h3", {}, "With assignment"), statsTable(assigned)),
+      h("section", {}, h("h3", {}, "Without assignment"), statsTable(unassigned))
     )
   );
 }

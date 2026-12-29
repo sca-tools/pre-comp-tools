@@ -1,11 +1,10 @@
 // The staff assignments as an A4 PDF, landscape or portrait. Loaded on demand, together with jsPDF.
 
 import { jsPDF } from "jspdf";
-import type { AssignmentGroup, AssignmentRound, Assignments, Orientation } from "./assignments";
+import type { AssignmentGroup, AssignmentRound, Assignments, Orientation, StaffMember } from "./assignments";
 import boldUrl from "./fonts/sofia-sans-semi-condensed-bold.ttf";
 import regularUrl from "./fonts/sofia-sans-semi-condensed-regular.ttf";
 import { BLACK, HEADER, HEIGHT, LINE, MARGIN, WIDTH } from "./pdf";
-import { plural } from "./util";
 
 const FONT = "Sofia Sans Semi Condensed";
 
@@ -66,7 +65,7 @@ function drawPdf({ roles, days }: Assignments, title: string, orientation: Orien
   const groupWidth = 32 * scale;
   const countWidth = 6.5 * scale;
   const staffWidth = RIGHT - MARGIN - groupWidth - roles.length * countWidth;
-  const names = days.flatMap((d) => d.rounds.flatMap((r) => r.groups.flatMap((g) => g.staff.flat())));
+  const names = days.flatMap((d) => d.rounds.flatMap((r) => r.groups.flatMap((g) => g.staff.flat().map(({ name }) => name))));
   font("normal", nameSize);
   const gap = 2 * scale;
   const widest = Math.max(...names.map((name) => doc.getTextWidth(pdfText(name)))) + gap;
@@ -85,9 +84,9 @@ function drawPdf({ roles, days }: Assignments, title: string, orientation: Orien
   };
 
   // The lines of names in each column of a role, alphabetical down the columns. Very long names take two lines.
-  const layOut = (people: string[], role: number): string[][] => {
+  const layOut = (people: StaffMember[], role: number): string[][] => {
     font("normal", nameSize);
-    const blocks = people.map((name): string[] => {
+    const blocks = people.map(({ name }): string[] => {
       const text = pdfText(name);
       const width = nameWidth - gap;
       return doc.getTextWidth(text) * MIN_FIT <= width ? [text] : doc.splitTextToSize(text, width - INDENT).map((line: string, i: number) => (i ? CONTINUED : "") + line);
@@ -106,7 +105,7 @@ function drawPdf({ roles, days }: Assignments, title: string, orientation: Orien
     font("bold", 16);
     doc.text(day, MARGIN, y + 5);
     font("bold", nameSize);
-    roles.forEach((role, i) => doc.text(role, roleX(i), y + 5));
+    roles.forEach((role, i) => doc.text(role.label, roleX(i), y + 5));
     y += DAY_HEADER;
   };
   const startPage = (day: string) => {
@@ -131,7 +130,7 @@ function drawPdf({ roles, days }: Assignments, title: string, orientation: Orien
     y += barHeight;
   };
 
-  const groupLines = ({ name, time, room, competitors, perEvent }: AssignmentGroup) => [name, time, room, plural(competitors, "competitor"), ...perEvent].filter(Boolean);
+  const groupLines = ({ name, time, room, competitors }: AssignmentGroup) => [name, time, room, ...competitors].filter(Boolean);
   const heightOf = (group: AssignmentGroup) =>
     Math.max(groupLines(group).length, ...group.staff.flatMap((people, role) => layOut(people, role).map((column) => column.length))) * lineHeight + 2 * pad;
 

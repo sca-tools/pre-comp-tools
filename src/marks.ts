@@ -1,0 +1,27 @@
+// Who was seen doing an assignment, or helping without one, kept in this browser per competition.
+
+import { loadJson, saveJson } from "./util";
+
+const storageKey = (compId: string) => `wca-event-check.marks.${compId}`;
+
+export interface Marks {
+  has(key: string): boolean;
+  toggle(key: string): void;
+  startingWith(prefix: string): string[];
+}
+
+export function loadMarks(compId: string): Marks {
+  let marked = new Set(loadJson<string[]>(storageKey(compId), []));
+  return {
+    has: (key) => marked.has(key),
+    startingWith: (prefix) => [...marked].filter((key) => key.startsWith(prefix)),
+    toggle(key) {
+      const mark = !marked.has(key);
+      // Read again first: another tab may have saved marks since.
+      marked = new Set(loadJson(storageKey(compId), [...marked]));
+      if (mark) marked.add(key);
+      else marked.delete(key);
+      saveJson(storageKey(compId), [...marked]);
+    },
+  };
+}

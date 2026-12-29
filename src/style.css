@@ -33,6 +33,7 @@
   --attendance: #29d9e8;
   --timetable: #35d267;
   --assignments: #c493ff;
+  --present: #35d267;
   --live: #ff7468;
 
   --gutter: max(56px, (100vw - 1600px) / 2);
@@ -299,7 +300,7 @@ tbody tr:nth-child(odd), .ranking li:nth-child(odd) { background: var(--row); }
 
 /* --- Assignments --- */
 
-#as-preview section + section { margin-top: 52px; }
+#as-preview section + section, #as-stats section + section { margin-top: 52px; }
 #as-preview h3 { padding: 0 var(--pad); }
 .assignments th { padding: 5px var(--pad); text-align: left; }
 .assignments thead th { color: var(--muted); font-weight: 400; }
@@ -312,12 +313,55 @@ tbody tr:nth-child(odd), .ranking li:nth-child(odd) { background: var(--row); }
 .assignments .group { width: 10.5em; }
 .assignments .group > * { display: block; }
 .assignments .group span { color: var(--muted); }
-.assignments .staff { position: relative; width: 22%; padding-left: calc(var(--pad) + 1.8em); }
+.assignments .staff { position: relative; width: 24%; padding-left: calc(var(--pad) + 2.9em); }
 .assignments .staff:last-child { width: auto; }
-.assignments .staff ul { columns: 11em; column-gap: 20px; }
-.assignments .staff li { break-inside: avoid; padding-left: 0.8em; text-indent: -0.8em; }
+.assignments .staff ul { columns: 10.5em; column-gap: 8px; }
+.assignments .staff li { break-inside: avoid; padding-bottom: 6px; }
+.mark {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  padding: 4px 10px;
+  border: none;
+  background: color-mix(in srgb, var(--count) 16%, var(--page));
+  font-weight: 400;
+  line-height: 1.15;
+  text-align: left;
+  touch-action: manipulation;
+}
+/* Touch screens would keep the hover colour after a tap. */
+.mark:hover { background: color-mix(in srgb, var(--count) 16%, var(--page)); }
+@media (hover: hover) {
+  .mark:hover { background: color-mix(in srgb, var(--count) 26%, var(--page)); }
+}
+.mark[aria-pressed="true"] { background: var(--present); color: var(--on-key); }
+/* Always takes its space, so that names don't move when tapped. */
+.mark::after { content: "✓" / ""; visibility: hidden; font-weight: 800; }
+.mark[aria-pressed="true"]::after { visibility: visible; }
+.extra .mark::after { content: "×" / ""; font-size: 1.5em; line-height: 0; }
+.add { display: flex; gap: 6px; }
+.add input[type="text"] { flex: 1; min-width: 0; height: 34px; padding: 0 8px; border-color: color-mix(in srgb, var(--count) 30%, var(--page)); }
+.add button { min-height: 34px; padding: 0 12px; }
+.add input:placeholder-shown + button { display: none; }
+.suggest { position: absolute; z-index: 2; background: var(--page); box-shadow: 0 12px 32px rgb(0 0 0 / 0.3); }
+.suggest li { padding: 9px 10px; cursor: pointer; }
+.suggest li:nth-child(odd) { background: var(--row); }
+.suggest li:is(:hover, [aria-selected="true"]) { background: var(--bar); color: var(--on-bar); }
 .assignments .role { display: none; }
-.assignments .count { position: absolute; left: var(--pad); color: var(--count); font-weight: 800; }
+.assignments .count { position: absolute; top: 14px; left: var(--pad); width: 2.8em; color: var(--count); font-weight: 800; }
+
+.toggle[aria-pressed="true"] { background: var(--assignments); color: var(--on-key); }
+.stats { margin-top: 10px; overflow-wrap: break-word; }
+.stats th { padding: 5px 10px; font-weight: 400; text-align: left; }
+.stats .num { width: 1px; padding-inline: 10px; text-align: right; white-space: nowrap; }
+.stats [aria-sort="descending"] button { font-weight: 800; }
+.stats small { display: block; color: var(--muted); }
+.stats .sorted { color: var(--count); font-weight: 800; }
+#as-stats h3, #as-stats p { padding: 0 var(--pad); }
+#as-stats p { margin-top: 10px; }
 
 /* --- Live --- */
 
@@ -366,10 +410,12 @@ tbody tr:nth-child(odd), .ranking li:nth-child(odd) { background: var(--row); }
   .assignments td { height: auto; padding-block: 0; }
   .assignments .group, .assignments .staff { width: auto; }
   .assignments .group { display: flex; flex-wrap: wrap; gap: 0 14px; }
-  .assignments .staff { margin-top: 6px; padding-left: var(--pad); }
+  .assignments .staff { margin-top: 14px; padding-left: var(--pad); }
   .assignments .role { display: inline; margin-right: 8px; font-weight: 600; }
-  .assignments .count { position: static; }
-  .assignments .staff ul { columns: 9em; }
+  .assignments .count { position: static; width: auto; }
+  .assignments .staff ul { columns: 9em; margin-top: 6px; }
+  .assignments .staff li { padding-bottom: 8px; }
+  .mark, .add input[type="text"], .add button { min-height: 46px; padding-inline: 10px; }
 }
 
 @media (max-width: 719px) {
@@ -409,6 +455,11 @@ tbody tr:nth-child(odd), .ranking li:nth-child(odd) { background: var(--row); }
   .event-list { padding: 0; column-gap: 28px; }
   .toolbar { row-gap: 6px; margin-bottom: 28px; }
 
+  .stats .num { padding-inline: 5px; }
+  .stats th.num { font-size: 1rem; }
+  .stats .wide { display: none; }
+  .stats :is(td, th):last-child { padding-right: var(--pad); }
+
   /* Name and ID share a line, events go below. */
   .people tr { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; padding: 7px var(--pad); }
   .people td { width: auto; height: auto; padding: 0; }
@@ -418,12 +469,17 @@ tbody tr:nth-child(odd), .ranking li:nth-child(odd) { background: var(--row); }
   .people .events { flex-basis: 100%; font-weight: 400; text-align: left; }
 }
 
+@media (max-width: 359px) {
+  .stats .num { padding-inline: 3px; }
+  .stats th.num { font-size: 0.875rem; }
+}
+
 @media (pointer: coarse) {
-  .chip, .check, .activities summary, .suggestion button { min-height: 44px; }
+  .chip, .check, .activities summary, .suggestion button, .mark, .add input[type="text"], .add button { min-height: 46px; }
   .activities summary { display: list-item; align-content: center; }
   button.link { padding-block: 10.5px; margin-block: -10.5px; }
   .set-tools button.link { margin-block: -4px; }
-  .comp-option { padding-block: 12px; }
+  .comp-option, .suggest li { padding-block: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

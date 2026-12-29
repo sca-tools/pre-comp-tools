@@ -84,6 +84,7 @@
       <div id="panel-assignments" class="panel" role="tabpanel" aria-labelledby="tab-assignments" hidden>
         <h2 class="visually-hidden">Staff assignments</h2>
         <div id="as-toolbar" class="toolbar">
+          <button id="as-stats-toggle" type="button" class="toggle">Stats</button>
           <button id="as-download" type="button" class="primary">Download PDF</button>
           <label class="field">PDF format
             <select id="as-orientation">
@@ -94,6 +95,8 @@
         </div>
         <p id="as-error" class="error" role="alert"></p>
         <div id="as-preview"></div>
+        <div id="as-stats" class="columns" hidden></div>
+        <ul id="suggest" class="suggest" role="listbox" aria-label="People" hidden></ul>
       </div>
 
       <div id="panel-live" class="panel" role="tabpanel" aria-labelledby="tab-live" hidden>
