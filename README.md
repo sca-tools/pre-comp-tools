@@ -10,7 +10,7 @@ A static page for WCA competition organisers. Pick a competition, then:
 - **Assignments**: see who scrambles, runs and judges in each group, download it as an A4 PDF, tap who is there and see who helped most
 - **Live**: see the most personal records and the closest misses to the next round
 
-Data comes live from the public WCA API. There is no backend or login; overlap sets are saved in your browser.
+Data comes live from the public WCA API. There is no login; overlap sets and marks are saved in your browser. Only marks shared with a team go through a small server, see [worker/README.md](worker/README.md).
 
 ## Development
 

@@ -1,6 +1,6 @@
 // Loads competitions, shows the overview and hands the selected competition to each tool.
 
-import { initAssignments, renderAssignments } from "./assignments";
+import { initAssignments, renderAssignments, showAssignments } from "./assignments";
 import { renderAttendance } from "./attendance";
 import { buildCompetition, type Competition } from "./competition";
 import { renderLive, showLive } from "./live";
@@ -135,8 +135,11 @@ async function start() {
 }
 
 initPicker(openCompetition, loadList);
-initTabs((name) => showLive(name === "live"));
 initOverlaps();
 initTimetable();
-initAssignments();
+initAssignments(); // before the tabs: takes the team's code out of the address
+initTabs((name) => {
+  showLive(name === "live");
+  showAssignments(name === "assignments");
+});
 start();

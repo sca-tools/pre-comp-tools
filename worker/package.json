@@ -1,0 +1,15 @@
+{
+  "name": "wca-pre-competition-tools-team",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc",
+    "dev": "wrangler d1 migrations apply DB --local && wrangler dev",
+    "deploy": "tsc && wrangler d1 migrations apply DB --remote && wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261225.1",
+    "typescript": "^7.1.2",
+    "wrangler": "^4.177.0"
+  }
+}

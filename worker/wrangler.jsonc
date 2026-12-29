@@ -1,0 +1,18 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "pre-comp-tools-team",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-01",
+	"workers_dev": true,
+	"vars": {
+		// Pages that may use the server.
+		"ALLOWED_ORIGINS": "https://tools.speedcubingaustria.at"
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "pre-comp-tools",
+			"database_id": "251a4ff9-f017-4b9b-a429-0341740bad3f"
+		}
+	]
+}

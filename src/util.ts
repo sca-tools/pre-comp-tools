@@ -56,3 +56,9 @@ export async function savePdf(button: HTMLButtonElement, error: HTMLElement, fil
     button.textContent = label;
   }
 }
+
+export function saveFile(filename: string, type: string, content: string) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  h("a", { href: url, download: filename }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}

@@ -4,6 +4,8 @@ original-js.tar.gz
 .impeccable/
 
 # Local env and caches
+.wrangler/
+.dev.vars
 .env
 .env.*
 !.env.example

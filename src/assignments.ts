@@ -1,11 +1,13 @@
 // Assignments: who scrambles, runs and judges in every group, as a preview and an A4 PDF.
 
-import { assignmentStats, type PersonStats } from "./assignment-stats";
+import { assignmentStats, statsCsv, type PersonStats } from "./assignment-stats";
 import type { Competition } from "./competition";
 import { loadMarks, type Marks } from "./marks";
 import { weekdayLabel, type ScheduledActivity } from "./schedule";
+import { initShare, renderShare, updateShare } from "./share";
 import { suggestPeople } from "./suggest";
-import { $, clockTime, h, loadJson, normalize, plural, saveJson, savePdf } from "./util";
+import { initTeam, watchTeam } from "./team";
+import { $, clockTime, h, loadJson, normalize, plural, saveFile, saveJson, savePdf } from "./util";
 import { activityName, eventName, shortEventName, type WcifPerson } from "./wca";
 
 // --- Model ------------------------------------------------------------------
@@ -176,10 +178,12 @@ const options: { orientation: Orientation } = { orientation: "landscape", ...loa
 const download = $<HTMLButtonElement>("as-download");
 const orientation = $<HTMLSelectElement>("as-orientation");
 const statsToggle = $<HTMLButtonElement>("as-stats-toggle");
-let comp: Competition;
+let comp: Competition | undefined;
+let visible = false;
 let marks: Marks;
 let shown: Assignments;
 let nameOfId: Map<string, string>;
+let updateCells: (() => void)[] = []; // one for each role of each group
 let sortBy = "Judged"; // column of the stats
 
 export function initAssignments() {
@@ -188,12 +192,31 @@ export function initAssignments() {
     options.orientation = orientation.value as Orientation;
     saveJson(OPTIONS_KEY, options);
   };
-  download.onclick = () =>
-    savePdf(download, $("as-error"), `${comp.wcif.id}-assignments-a4-${options.orientation}.pdf`, async () => {
+  download.onclick = () => {
+    const opened = comp!;
+    savePdf(download, $("as-error"), `${opened.wcif.id}-assignments-a4-${options.orientation}.pdf`, async () => {
       const { buildAssignmentsPdf } = await import("./assignments-pdf");
-      return buildAssignmentsPdf(buildAssignments(comp), comp.wcif.name, options.orientation);
+      return buildAssignmentsPdf(buildAssignments(opened), opened.wcif.name, options.orientation);
     });
+  };
   statsToggle.onclick = () => showStats(statsToggle.ariaPressed !== "true");
+  initShare();
+  initTeam(teamChanged);
+}
+
+export function showAssignments(isVisible: boolean) {
+  visible = isVisible;
+  watchTeam(comp?.wcif.id, visible);
+}
+
+// Others' taps arrived, or the connection to them changed.
+function teamChanged(compId: string, marksChanged: boolean) {
+  if (compId !== comp?.wcif.id) return;
+  marks = loadMarks(compId);
+  updateShare();
+  if (!marksChanged) return;
+  for (const update of updateCells) update();
+  if (!$("as-stats").hidden) renderStats();
 }
 
 export function renderAssignments(competition: Competition) {
@@ -208,6 +231,8 @@ export function renderAssignments(competition: Competition) {
   if (found) renderGroups();
   else $("as-preview").replaceChildren(h("p", { className: "muted" }, "No staff assignments yet."));
   showStats(found && statsToggle.ariaPressed === "true");
+  renderShare(comp.wcif.id);
+  watchTeam(comp.wcif.id, visible);
 }
 
 function showStats(show: boolean) {
@@ -239,7 +264,7 @@ function staffCell(group: AssignmentGroup, staff: StaffMember[], role: Role) {
   };
   const buttons = staff.map(({ name, key }) => ({ key, button: h("button", { type: "button", className: "mark", onclick: () => toggle(key) }, name) }));
 
-  const input = h("input", { type: "text", placeholder: "Add", ariaLabel: `Add a ${role.one} without assignment`, autocomplete: "off", enterKeyHint: "done" });
+  const input = h("input", { type: "text", placeholder: "Add", ariaLabel: `Add a ${role.one} without assignment`, autocomplete: "off", enterKeyHint: "done", maxLength: 80 });
   const add = (id: string) => {
     input.value = "";
     const known = [...staff, ...extrasOf(group, role.code)].find((person) => normalize(person.id) === normalize(id));
@@ -271,12 +296,14 @@ function staffCell(group: AssignmentGroup, staff: StaffMember[], role: Role) {
       )
     );
   };
+  updateCells.push(update);
   list.append(...buttons.map(({ button }) => h("li", {}, button)), h("li", {}, form));
   update();
   return h("td", { className: "staff" }, h("span", { className: "role", ariaHidden: "true" }, role.label), count, list);
 }
 
 function renderGroups() {
+  updateCells = [];
   const { roles, days } = shown;
   const groupRow = (group: AssignmentGroup) =>
     h(
@@ -318,7 +345,8 @@ function renderGroups() {
 // --- Stats ---
 
 function renderStats() {
-  const { assigned, unassigned, missed } = assignmentStats(shown, marks, extrasOf);
+  const stats = assignmentStats(shown, marks, extrasOf);
+  const { assigned, unassigned, missed } = stats;
   // Judges first: most people do that.
   const roleColumns = shown.roles.map(({ done }, i) => ({ label: done, value: ({ roles }: PersonStats) => roles[i] })).reverse();
   const columns = [...roleColumns, { label: "Total", value: ({ total }: PersonStats) => total }];
@@ -365,7 +393,8 @@ function renderStats() {
       "div",
       {},
       h("section", {}, h("h3", {}, "With assignment"), statsTable(assigned)),
-      h("section", {}, h("h3", {}, "Without assignment"), statsTable(unassigned))
+      h("section", {}, h("h3", {}, "Without assignment"), statsTable(unassigned)),
+      h("button", { type: "button", onclick: () => saveFile(`${comp!.wcif.id}-assignments.csv`, "text/csv", `\ufeff${statsCsv(shown, stats)}`) }, "Download CSV")
     )
   );
 }

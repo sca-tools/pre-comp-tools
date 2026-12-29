@@ -32,7 +32,7 @@ Used on desktop and on phones; both matter. Links carry the competition and tool
 
 ## Capabilities and Constraints
 
-- Static TypeScript page built with Vite, no framework, no backend, no login. Hosted on GitHub Pages.
+- Static TypeScript page built with Vite, no framework, no login. Hosted on GitHub Pages. The only backend is an optional Cloudflare Worker (`worker/`) that shares marks within a team.
 - Data is fetched live from public APIs; overlap sets and options are stored in the browser per competition.
 - Full feature list: `FEATURES.md`.
 - Terminology: a "group" is a WCA heat, so sets of overlapping events are called "overlap sets".

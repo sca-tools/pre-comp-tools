@@ -106,7 +106,7 @@ button.primary:hover:not(:disabled) { background: #12128c; border-color: #12128c
 button.link { min-height: 0; padding: 0; border: none; background: none; color: inherit; font-weight: 400; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 button.link:hover, a:hover { text-decoration-thickness: 2px; }
 
-input[type="search"], input[type="text"], select {
+input[type="search"], input[type="text"], input[type="password"], select {
   height: 46px;
   padding: 0 16px;
   border: 2px solid var(--ink);
@@ -283,8 +283,8 @@ tbody tr:nth-child(odd), .ranking li:nth-child(odd) { background: var(--row); }
 .activities[open] { flex-basis: 100%; }
 .check-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 4px 28px; margin-top: 10px; }
 .check-list .check { min-height: 36px; }
-#tt-error:empty, #tt-note:empty, #as-error:empty { display: none; }
-#tt-error, #tt-note, #as-error { margin: -16px 0 28px; }
+#tt-error:empty, #tt-note:empty, #as-error:empty, #as-team:empty { display: none; }
+#tt-error, #tt-note, #as-error, #as-team { margin: -16px 0 28px; }
 
 .days { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 44px 48px; align-items: start; }
 .days > section:only-child { max-width: 720px; }
@@ -362,6 +362,17 @@ tbody tr:nth-child(odd), .ranking li:nth-child(odd) { background: var(--row); }
 .stats .sorted { color: var(--count); font-weight: 800; }
 #as-stats h3, #as-stats p { padding: 0 var(--pad); }
 #as-stats p { margin-top: 10px; }
+
+.share { display: flex; flex-wrap: wrap; align-items: start; gap: 20px 28px; margin-bottom: 44px; }
+.qr { width: 220px; height: 220px; background: #fff; }
+.qr svg { display: block; }
+.share-link { display: grid; flex: 1 1 280px; gap: 14px; justify-items: start; max-width: 560px; }
+.share-admin { display: flex; flex-wrap: wrap; gap: 14px 24px; }
+.share-form { display: flex; flex-wrap: wrap; gap: 14px; max-width: 560px; }
+.share-form p { flex-basis: 100%; }
+.share-form p:empty { display: none; }
+.share-form input[type="password"] { flex: 1 1 200px; min-width: 0; }
+#as-stats section + button { margin: 28px var(--pad) 0; }
 
 /* --- Live --- */
 
@@ -451,7 +462,7 @@ tbody tr:nth-child(odd), .ranking li:nth-child(odd) { background: var(--row); }
   .tabs [role="tab"][aria-selected="true"] { height: calc(66px + env(safe-area-inset-bottom)); }
 
   .panel { padding: 16px 0 24px; }
-  #add-set, .event-list, .toolbar, #tt-note, #tt-error, #as-error, #live-status, .panel > .muted, #days > p, #as-preview > p { margin-inline: var(--pad); }
+  #add-set, .event-list, .toolbar, #tt-note, #tt-error, #as-error, #as-team, .share, #live-status, .panel > .muted, #days > p, #as-preview > p { margin-inline: var(--pad); }
   .event-list { padding: 0; column-gap: 28px; }
   .toolbar { row-gap: 6px; margin-bottom: 28px; }
 

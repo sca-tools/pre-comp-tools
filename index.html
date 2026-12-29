@@ -85,6 +85,7 @@
         <h2 class="visually-hidden">Staff assignments</h2>
         <div id="as-toolbar" class="toolbar">
           <button id="as-stats-toggle" type="button" class="toggle">Stats</button>
+          <button id="as-share-toggle" type="button" class="toggle" hidden>Share</button>
           <button id="as-download" type="button" class="primary">Download PDF</button>
           <label class="field">PDF format
             <select id="as-orientation">
@@ -93,6 +94,8 @@
             </select>
           </label>
         </div>
+        <p id="as-team" class="muted" role="status"></p>
+        <div id="as-share" class="share" hidden></div>
         <p id="as-error" class="error" role="alert"></p>
         <div id="as-preview"></div>
         <div id="as-stats" class="columns" hidden></div>

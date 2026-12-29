@@ -1,6 +1,6 @@
 # WCA Pre-Competition Tools — Features
 
-Static TypeScript page using the public WCA API, no framework and no backend, built with Vite. Always keep mobile experience in mind.
+Static TypeScript page using the public WCA API, no framework, built with Vite. An optional server in `worker/` shares marks within a team. Always keep mobile experience in mind.
 
 - `index.html`, `src/style.css`, `src/fonts/` (Sofia Sans Semi Condensed, OFL); the design is described in `DESIGN.md`, users and principles in `PRODUCT.md`
 - `src/split.ts`: a pick list with its details beside it (from 900px) or below the open item; used by Overlaps and Attendance
@@ -51,6 +51,8 @@ Static TypeScript page using the public WCA API, no framework and no backend, bu
 - **Marking who is there**: a tap on a name turns it green (the person is doing the assignment), another tap takes it back; the count per role then reads 12/14. Saved in `localStorage` per competition (`src/marks.ts`), by group code, role and registrant, so marks survive a refresh and re-saved groups. Not in the PDF.
 - **Helpers without assignment**: the field after each list adds anyone, picked from the suggested registered people (`src/suggest.ts`; arrow keys, Enter, Escape) or typed freely; adding someone assigned there marks their assignment instead. They are shown with a × (a tap removes them) and counted separately ("4/14 +1"). Rounds without published assignments are on the page for this, but not in the PDF.
 - **Stats** (`src/assignment-stats.ts`): groups judged, run and scrambled per person from the marks, in one table with and one without assignment; a tap on a column sorts by it. "Not completed" lists who wasn't marked for which assignments, most first: only in groups that have ended and where somebody was marked, in any role.
+- **CSV**: the stats per person, for a spreadsheet (separated by semicolons).
+- **Sharing with a team** (`src/share.ts`, `src/team.ts`, server in `worker/`): the admin password gives a secret link per competition, with a QR code. Opening it once joins the team; the code is kept in `localStorage` and taken out of the address. Taps show at once, wait on the phone without a connection, and reach the others within about 10 seconds; for each name the latest tap wins. Marks made before joining stay private, except those of whoever creates the team. Replacing the link locks out the old one and keeps the marks; stopping deletes everything on the server.
 - Names are alphabetical down each column, without the local spelling in brackets. Rooms are shown when the competition uses several: beside the round, or per group when its groups are in different rooms.
 - The PDF uses as few pages as possible: text shrinks from 11 pt to at most 9.4 pt, and a day starts on a new page only if that costs none. A round is never split across pages, unless it is longer than one: then it continues between two groups and repeats its name.
 - The PDF embeds static TTF versions of Sofia Sans Semi Condensed, because the built-in PDF fonts lack letters such as ć and ő. Letters it lacks too (Vietnamese) lose their accents.
